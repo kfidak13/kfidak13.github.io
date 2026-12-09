@@ -7,6 +7,8 @@ This journal is the full record of what my partner and I did on the 3D scanner t
 
 We started the year with a servo, an ultrasonic sensor and a stepper we couldn't get to turn. We ended it with a two-motor pan-tilt scanner that sweeps an infrared sensor across an object, plus a web page that turns the readings into a 3D image you can spin around. That page is live at **[kfidak13.github.io/RLK](https://kfidak13.github.io/RLK/)**, so anyone with the link and the hardware can use it.
 
+*Updated 12-9-26 with [Part 4](#part-4-from-messy-points-to-a-surface): checking for bad readings and turning the points into a solid surface.*
+
 <video controls muted playsinline preload="metadata" width="360" src="videos/scanner-scan-in-progress.mp4"></video>
 
 *A real scan in progress: the scanner sweeps while points appear in the 3D view, row by row.*
@@ -30,6 +32,7 @@ When something doesn't work, how do you tell whether it's the code, the wiring o
 | Early November | Built the pan-tilt mount with two steppers, moved to a CNC shield, and wrote the first version of the scanning software |
 | Mid November | Motors moving, our own scanning sketch, the first real scans, and a simpler page |
 | After that | Scan settings, a public link for the team, a filter for background clutter, and a button that updates the Arduino from the page |
+| Early December | A messy bottle scan led to checks for bad readings, and the page now builds a solid surface from the points |
 
 ## Part 1: From servos to steppers
 
@@ -111,6 +114,51 @@ After that, we added what we found we needed while using it:
 
 *Scanning an object: the cluster of points in the middle is the object, and the white dot is the scanner.*
 
+## Part 4: From messy points to a surface
+
+### A scan that came out jumbled
+
+We scanned a bottle about 13 cm away and the points came out as a jumble. One reading on the page was 0.045 V, which is lower than the sensor gives even when nothing is in front of it. We haven't confirmed one single cause yet, but working through it gave us a list of things that can each make a scan messy:
+
+- **A loose sensor wire.** A reading with almost no signal usually means the wire lost contact for a moment. The sensor rides on the moving tilt bracket, so its wires get tugged during a scan.
+- **Too close.** At 13 cm the sweep only covers a patch about 11 cm wide and 7 cm tall, and anything closer than about 10 cm reads as if it were far away.
+- **The sensor isn't at the pivot.** The page assumed the sensor sits exactly where the two motors' axes cross. On our mount it's a few centimetres off, which bends the shape most at close range.
+- **Averaging hides bad readings.** The sketch averaged 5 readings per point, so one wild reading quietly shifted the distance.
+- **The surface of the object.** A shiny, clear or curved bottle bounces the infrared light away.
+
+### Catching bad readings
+
+Instead of guessing, we made the scanner report how trustworthy each reading is:
+
+| Change | What it does |
+|---|---|
+| **Median instead of average** (in the sketch) | Each point uses the middle of its 5 readings, so one wild reading can't shift it |
+| **Spread and retry** (in the sketch) | It measures how far apart the 5 readings were. If they disagree by more than 0.15 V it tries again, up to two more times, and marks the point **unstable** if they still disagree |
+| **Invalid vs out of range** | Almost no signal (a wiring problem) is now counted separately from the sensor simply seeing nothing nearby |
+| **Test 10 readings** button | Takes 10 readings without moving and says whether they're steady, jumping around, unstable or invalid |
+| **Warnings** | The page warns if a scan has a lot of invalid readings (check the wires) or unstable ones (check for wobble or a shiny surface) |
+| **Sensor offset from pivot** setting | Corrects for the sensor sitting away from the rotation axes |
+| **More in the CSV** | Each saved reading records its spread and whether it was invalid or unstable |
+
+### Building a surface
+
+Dots are hard to read as a shape, so the page can now join them into a solid surface. Because the scanner reads in rows and columns, a scan works like a picture where every pixel is a distance:
+
+1. **Grid.** Each reading goes into its row and column.
+2. **Clean.** A point that disagrees with nearly all of its neighbours by more than 3 cm is a spike, and gets replaced by their middle value. Invalid and unstable readings are dropped, and a single missing point is filled in from its neighbours.
+3. **Smooth.** Each point is averaged with the neighbours on the same surface, which evens out ripples. Turning this up too far flattens real curves, so it's a setting from 0 to 5.
+4. **Connect.** Neighbouring points are joined into triangles, but only if they're within 4 cm of each other in distance. That way the object doesn't get a sheet stretched to the wall behind it.
+
+<img width="600" alt="The scanner page showing a shaded surface of a bottle shape in the 3D view, with the Points, Surface, Both and Spin buttons and the new Load CSV, Save 3D model and Smoothing controls" src="images/scanner-surface-view.jpg" />
+
+*The surface view, shown here on a simulated test scan of a bottle with noise added. We haven't run it on a real scan yet.*
+
+The 3D view has a **Points / Surface / Both** switch and a **Spin** button, and the page gained three more tools:
+
+- **Save 3D model** saves the surface as an STL file that opens in other 3D software.
+- **Load CSV** opens a scan saved earlier, with no scanner needed.
+- **A size readout** shows the surface's width, height and depth in cm, to compare with a ruler. In the simulated test it read the height within half a centimetre, but the width came out about 2 cm small, because the scanner only samples every 1.8° and the outer edges fall between samples.
+
 ## What went wrong, and how we fixed it
 
 Most of this year was troubleshooting. These are the problems that took the longest:
@@ -125,6 +173,7 @@ Most of this year was troubleshooting. These are the problems that took the long
 | Motors silent and loose (November) | The Arduino accepted every command, but no current reached the motors | Narrowed it to the 12V power and the shared enable pin before the motors started moving |
 | X sweep setting did nothing | That Arduino still had the sketch from before the settings existed | Upload the current sketch; the page now warns about this |
 | Publishing failed | The sketch file's folder didn't exist on GitHub's servers | Create the folder first |
+| Bottle scan came out jumbled (December) | Not confirmed yet: likely a mix of a loose sensor wire, scanning too close, and the sensor's position on the mount | Added checks that flag bad readings, and we now scan at 25-35 cm |
 
 The biggest lesson was the same one as last year: rule things out one at a time. Every time, it helped to prove which part *did* work, whether that was the code, the sensor or the wiring, before guessing at the part that didn't.
 
@@ -135,14 +184,16 @@ I used Claude (in Claude Code) as my coding partner for the software.
 What the AI did:
 
 - Designed and wrote the first version of the page, then rebuilt it around our sketch when we said it was too complicated.
-- Wrote automated tests for each part, 61 by the end, and tested the page against simulated Arduinos before anything touched the real hardware.
+- Wrote automated tests for each part, 107 by the end, and tested the page against simulated Arduinos before anything touched the real hardware.
+- Wrote the surface builder in Part 4, and changed our sketch to use the median and report unstable readings.
 - Diagnosed hardware problems by talking to the Arduino directly, such as finding the old test sketch and the loose sensor wire from what the board sent back.
 - Published the page on GitHub Pages and added the features above.
 
 What we did:
 
 - Built and wired the scanner, and wrote the scanning sketch that runs on the Arduino.
-- Decided what the software needed: simpler, settings for the sweep, and the background filter my teammate asked for.
+- Decided what the software needed: simpler, settings for the sweep, the background filter my teammate asked for, and turning the points into an image.
+- Brought troubleshooting advice for the jumbled bottle scan and chose which fixes to make.
 - Tested everything on the real hardware and recorded the videos in this journal.
 
 ## Links & references
@@ -173,6 +224,7 @@ The hardest stretch was early November, when the software was ready but the moto
 
 ### What's next
 
-1. **Measure the tilt angle** across the full Y travel, so the shape of the scan is accurate.
-2. **Scan a few different objects** at 20-60 cm and compare the results to the real thing.
-3. **Try scanning from more than one side**, to get closer to a full 3D model instead of just the front.
+1. **Try the surface on a real scan.** So far it has only run on simulated scans.
+2. **Test the sensor on flat cardboard** with the 10-reading test, then scan the bottle again at 25-35 cm, plain and wrapped in paper.
+3. **Measure the tilt angle and the sensor's offset**, so the shape of the scan is accurate.
+4. **Try scanning from more than one side**, to get closer to a full 3D model instead of just the front.
