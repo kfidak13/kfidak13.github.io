@@ -59,6 +59,12 @@ In the 2026-27 school year, I am taking Tech and Innovation Seminar II. I hope t
 ## Journals & reflections
 
 <div class="project-grid">
+  <a class="project-card" href="TheEndOfProgrammers.html">
+    <span class="tag">12-14-26 · Tech Sem II</span>
+    <h3>The End of Programmers?</h3>
+    <p>My take on Sheon Han's WIRED article: how AI went from a wild card to writing most of the code, what that means for programmers, and why AI is a privilege we shouldn't take for granted.</p>
+    <span class="arrow" aria-hidden="true">→</span>
+  </a>
   <a class="project-card" href="3DScannerFinal.html">
     <span class="tag">11-19-26 · Tech Sem II</span>
     <h3>3D Scanner: The Whole Year</h3>
