@@ -59,6 +59,12 @@ In the 2026-27 school year, I am taking Tech and Innovation Seminar II. I hope t
 ## Journals & reflections
 
 <div class="project-grid">
+  <a class="project-card" href="SemesterReview.html">
+    <span class="tag">12-16-26 · Tech Sem II</span>
+    <h3>Semester in Review: The Ups and Downs</h3>
+    <p>A look back at every project this semester, with a graph of when things were going well and when I was stuck, and what each low point taught me.</p>
+    <span class="arrow" aria-hidden="true">→</span>
+  </a>
   <a class="project-card" href="TheEndOfProgrammers.html">
     <span class="tag">12-14-26 · Tech Sem II</span>
     <h3>The End of Programmers?</h3>
