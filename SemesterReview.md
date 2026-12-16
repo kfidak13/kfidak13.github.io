@@ -49,6 +49,6 @@ Early November was the hardest stretch of the whole semester. The software was r
 
 ## Goals for next semester
 
-1. Finish the 3D scanner by testing the surface on a real scan and scanning from more than one side.
-2. Plan before I prompt every time, not just after a one-shot fails.
-3. Keep my journals updated as I go, so the next graph has exact dates instead of estimates.
+1. Work on my athletics website more and hopefully finish it
+2. Have fun while doing it
+  
